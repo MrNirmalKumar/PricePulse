@@ -30,17 +30,17 @@ const DataInjection = () => {
 
   useEffect(() => {
     const q = formData.product_name?.trim();
-    if (!q || q.length < 2) { setSuggestions([]); return; }
+    if (!q || q.length < 2) return;
     const t = setTimeout(async () => {
       try {
-        const res = await axios.get(`${IMAGE_BASE}/api/suggestions?q=${q}`);
+        const res = await axios.get(`${IMAGE_BASE}/api/suggestions?q=${encodeURIComponent(q)}`);
         setSuggestions(res.data);
         setShowSug(true);
         updatePos();
       } catch { setSuggestions([]); }
     }, 280);
     return () => clearTimeout(t);
-  }, [formData.product_name]);
+  }, [formData.product_name, IMAGE_BASE]);
 
   const pickSuggestion = (sugg) => {
     setSelectedProduct(sugg);
@@ -50,10 +50,16 @@ const DataInjection = () => {
   };
 
   const handleNameChange = (e) => {
+    const val = e.target.value;
     setSelectedProduct(null);
-    setFormData(prev => ({ ...prev, product_name: e.target.value, product_id: '' }));
-    setShowSug(true);
-    updatePos();
+    setFormData(prev => ({ ...prev, product_name: val, product_id: '' }));
+    if (val.trim().length < 2) {
+      setSuggestions([]);
+      setShowSug(false);
+    } else {
+      setShowSug(true);
+      updatePos();
+    }
   };
 
   const dropdown = showSug && suggestions.length > 0 && (

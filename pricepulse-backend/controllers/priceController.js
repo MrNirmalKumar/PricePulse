@@ -4,22 +4,38 @@ exports.submitPrice = async (req, res) => {
   let { product_id, product_name, price, location, store_name } = req.body;
   const image_path = req.file ? `/uploads/${req.file.filename}` : null;
 
+  const trimmedName = product_name ? String(product_name).trim() : '';
+  const trimmedLocation = location ? String(location).trim() : '';
+  const trimmedStore = store_name ? String(store_name).trim() : '';
+  const numericPrice = parseFloat(price);
+
+  if (!trimmedName || !trimmedLocation || !trimmedStore || Number.isNaN(numericPrice) || numericPrice <= 0) {
+    return res.status(400).json({ error: 'Please provide valid product name, positive price, location, and store name.' });
+  }
+
+  product_name = trimmedName;
+  product_id = product_id ? String(product_id).trim() : '';
+
   try {
     // If no product_id given, try to find existing product by name
-    if (!product_id && product_name) {
+    if (!product_id) {
       const [existing] = await db.query(
-        'SELECT id FROM products WHERE name LIKE ? LIMIT 1',
-        [`%${product_name.trim()}%`]
+        'SELECT id, name FROM products WHERE LOWER(name) LIKE LOWER(?) LIMIT 1',
+        [`%${product_name}%`]
       );
       if (existing.length > 0) {
         product_id = existing[0].id;
-        // also get correct full name
-        const [prod] = await db.query('SELECT name FROM products WHERE id = ? LIMIT 1', [product_id]);
-        if (prod.length > 0) product_name = prod[0].name;
+        product_name = existing[0].name;
       } else {
         // Auto-generate next ID for new product
         const [[{ next_id }]] = await db.query('SELECT COALESCE(MAX(id), 200) + 1 as next_id FROM products');
         product_id = next_id;
+      }
+    } else {
+      const [prod] = await db.query('SELECT id, name FROM products WHERE id = ? LIMIT 1', [product_id]);
+      if (prod.length > 0) {
+        product_id = prod[0].id;
+        product_name = prod[0].name;
       }
     }
 
@@ -28,7 +44,7 @@ exports.submitPrice = async (req, res) => {
 
     // 2. Insert price entry
     const query = "INSERT INTO price_entries (product_id, product_name, price, location, store_name, image_path) VALUES (?, ?, ?, ?, ?, ?)";
-    await db.query(query, [product_id, product_name, price, location, store_name, image_path]);
+    await db.query(query, [product_id, product_name, numericPrice.toFixed(2), trimmedLocation, trimmedStore, image_path]);
 
     res.status(200).json({ message: "Market Data Saved Successfully!", product_id });
   } catch (err) {
@@ -38,12 +54,16 @@ exports.submitPrice = async (req, res) => {
 };
 
 exports.getAnalytics = async (req, res) => {
-  const param = req.params.id;
+  const param = (req.params.id || '').trim();
+  if (!param) {
+    return res.json({ total_samples: 0 });
+  }
+
   try {
     let query;
     let queryParams = [];
 
-    if (!isNaN(param)) {
+    if (/^\d+$/.test(param)) {
       // Search by Exact Product ID
       query = `
         SELECT pe.*, p.category, p.name as p_name 
@@ -52,7 +72,7 @@ exports.getAnalytics = async (req, res) => {
         WHERE pe.product_id = ? 
         ORDER BY CAST(pe.price AS DECIMAL(10,2)) ASC
       `;
-      queryParams = [param];
+      queryParams = [parseInt(param, 10)];
     } else {
       // Search by Product Name (Fuzzy matching)
       query = `
@@ -61,7 +81,7 @@ exports.getAnalytics = async (req, res) => {
         LEFT JOIN products p ON pe.product_id = p.id
         WHERE pe.product_id = (
             SELECT id FROM products 
-            WHERE name LIKE ? 
+            WHERE LOWER(name) LIKE LOWER(?) 
             LIMIT 1
         )
         ORDER BY CAST(pe.price AS DECIMAL(10,2)) ASC
@@ -76,22 +96,24 @@ exports.getAnalytics = async (req, res) => {
     }
 
     const prices = results.map(row => parseFloat(row.price));
-    const average_price = (prices.reduce((a, b) => a + b, 0) / prices.length).toFixed(2);
+    const avgNum = prices.reduce((a, b) => a + b, 0) / prices.length;
+    const average_price = avgNum.toFixed(2);
     const min_price = Math.min(...prices).toFixed(2);
     const max_price = Math.max(...prices).toFixed(2);
 
     const last_image = results.find(r => r.image_path && r.image_path !== 'img1')?.image_path || results[0].image_path;
 
     res.json({
-      product_name: results[0].product_name || results[0].p_name || 'Unknown Product',
+      product_id: results[0].product_id,
+      product_name: results[0].p_name || results[0].product_name || 'Unknown Product',
       category: results[0].category || 'General',
       total_samples: results.length,
       average_price,
       min_price,
       max_price,
       fair_range: {
-        low: (average_price * 0.9).toFixed(2),
-        high: (average_price * 1.1).toFixed(2)
+        low: (avgNum * 0.9).toFixed(2),
+        high: (avgNum * 1.1).toFixed(2)
       },
       last_image: last_image,
       raw_data: results
@@ -125,14 +147,14 @@ exports.getSystemStats = async (req, res) => {
 };
 
 exports.getSuggestions = async (req, res) => {
-  const q = req.query.q;
+  const q = (req.query.q || '').trim();
   if (!q || q.length < 2) return res.json([]);
   
   try {
     const query = `
       SELECT DISTINCT p.id, p.name, p.category 
       FROM products p
-      WHERE p.name LIKE ? OR CAST(p.id AS CHAR) LIKE ?
+      WHERE LOWER(p.name) LIKE LOWER(?) OR CAST(p.id AS CHAR) LIKE ?
       ORDER BY p.id ASC
       LIMIT 10
     `;

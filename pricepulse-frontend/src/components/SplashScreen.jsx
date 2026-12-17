@@ -8,6 +8,17 @@ const team = [
   { name: 'Tanisha Dua',   role: 'Security & Quality',      color: '#34d399', delay: 1.4 },
 ];
 
+const PARTICLES = [
+  { xPct: 0.12, yPct: 0.25, duration: 4.4, delay: 0.1 },
+  { xPct: 0.28, yPct: 0.72, duration: 5.1, delay: 0.4 },
+  { xPct: 0.41, yPct: 0.18, duration: 4.8, delay: 0.7 },
+  { xPct: 0.56, yPct: 0.81, duration: 5.5, delay: 0.2 },
+  { xPct: 0.67, yPct: 0.34, duration: 4.2, delay: 0.9 },
+  { xPct: 0.79, yPct: 0.64, duration: 5.7, delay: 0.3 },
+  { xPct: 0.88, yPct: 0.22, duration: 4.6, delay: 0.6 },
+  { xPct: 0.19, yPct: 0.53, duration: 5.3, delay: 0.8 },
+];
+
 const SplashScreen = ({ onDone }) => {
   const [phase, setPhase] = useState('in');
 
@@ -65,22 +76,22 @@ const SplashScreen = ({ onDone }) => {
 
             {/* Particle Dust Animation (Optimized count) */}
             <div className="absolute inset-0 z-0 overflow-hidden">
-               {[...Array(8)].map((_, i) => (
+               {PARTICLES.map((p, i) => (
                  <motion.div
                    key={i}
-                   initial={{ 
-                     x: Math.random() * window.innerWidth, 
-                     y: Math.random() * window.innerHeight,
-                     opacity: 0 
+                   initial={{
+                     x: `${p.xPct * 100}vw`,
+                     y: `${p.yPct * 100}vh`,
+                     opacity: 0
                    }}
-                   animate={{ 
+                   animate={{
                      y: [null, -60],
                      opacity: [0, 0.2, 0],
                    }}
-                   transition={{ 
-                     duration: 4 + Math.random() * 2, 
-                     repeat: Infinity, 
-                     delay: Math.random() * 1 
+                   transition={{
+                     duration: p.duration,
+                     repeat: Infinity,
+                     delay: p.delay
                    }}
                    className="absolute w-1 h-1 bg-cyan-500/40 rounded-full"
                    style={{ willChange: 'transform, opacity' }}

@@ -302,10 +302,6 @@ button, input, select, textarea {
 }
 
 /* Lazy image fade-in */
-img[loading="lazy"] {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
 img[loading="lazy"].loaded {
   opacity: 1;
 }

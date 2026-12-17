@@ -20,7 +20,11 @@ export const PriceProvider = ({ children }) => {
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [recentSearches, setRecentSearches] = useState(() => {
-    return JSON.parse(localStorage.getItem('recentSearches') || '[]');
+    try {
+      return JSON.parse(localStorage.getItem('recentSearches') || '[]');
+    } catch {
+      return [];
+    }
   });
   const [selectedLocation, setSelectedLocation] = useState('All Areas');
   const [formData, setFormData] = useState({ product_id: '', product_name: '', price: '', location: '', store_name: '' });
@@ -28,7 +32,7 @@ export const PriceProvider = ({ children }) => {
   const [preview, setPreview] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(Date.now());
 
-  const API_BASE = import.meta.env.VITE_API_URL || 'https://pricepulse-qmet.onrender.com';
+  const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : 'https://pricepulse-qmet.onrender.com');
   const API_URL = `${API_BASE}/api`;
 
   useEffect(() => {
@@ -40,47 +44,50 @@ export const PriceProvider = ({ children }) => {
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
-  const fetchSystemStats = async () => {
+  const fetchSystemStats = useCallback(async () => {
     try {
       const res = await axios.get(`${API_URL}/system-stats`);
       setSystemStats(res.data);
       setLastUpdated(Date.now());
-    } catch (err) {
-      console.error("Stats fetch failed");
+    } catch {
+      console.error('Stats fetch failed');
     }
-  };
+  }, [API_URL]);
 
-  const fetchAnalytics = async (e, customId = null) => {
+  const fetchAnalytics = useCallback(async (e, customId = null) => {
     if (e) e.preventDefault();
-    const finalId = customId || searchId;
+    const rawId = customId ?? searchId;
+    const finalId = String(rawId || '').trim();
     if (!finalId) return;
 
     setIsSearching(true);
+    setSelectedLocation('All Areas');
     try {
-      await new Promise(resolve => setTimeout(resolve, 800)); // Smooth loading transition
-      const response = await axios.get(`${API_URL}/analytics/${finalId}`);
+      await new Promise(resolve => setTimeout(resolve, 400)); // Smooth loading transition
+      const response = await axios.get(`${API_URL}/analytics/${encodeURIComponent(finalId)}`);
 
       if (response.data && response.data.total_samples > 0) {
         setAnalytics(response.data);
-        
+        const resolvedId = String(response.data.product_id || finalId);
+
         // Add to recent searches
         setRecentSearches(prev => {
-          const newSearch = { id: finalId, name: response.data.product_name, time: Date.now() };
-          const filtered = prev.filter(s => s.id !== finalId); // Unique
-          return [newSearch, ...filtered].slice(0, 5); // Limit to 5
+          const newSearch = { id: resolvedId, name: response.data.product_name, time: Date.now() };
+          const filtered = prev.filter(s => String(s.id) !== resolvedId);
+          return [newSearch, ...filtered].slice(0, 5);
         });
-        
+
         toast.success(`Found prices for ${response.data.product_name}!`);
       } else {
         setAnalytics(null);
         toast.error('No prices found for this product yet.');
       }
-    } catch (err) {
-      toast.error('Could not connect. Check your internet and try again.');
+    } catch {
+      toast.error('Could not connect to server. Please check if backend is running.');
     } finally {
       setIsSearching(false);
     }
-  };
+  }, [API_URL, searchId]);
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
@@ -94,27 +101,30 @@ export const PriceProvider = ({ children }) => {
     e.preventDefault();
     setIsSubmitting(true);
 
+    const submittedProductId = formData.product_id;
     const data = new FormData();
     Object.keys(formData).forEach(key => data.append(key, formData[key]));
     if (file) data.append('image', file);
 
     try {
-      await axios.post(`${API_URL}/submit-price`, data, { 
-        headers: { 'Content-Type': 'multipart/form-data' } 
+      const res = await axios.post(`${API_URL}/submit-price`, data, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
 
       toast.success('Price submitted successfully! Thank you 🙏');
-      
+
       // Reset form
       setFormData({ product_id: '', product_name: '', price: '', location: '', store_name: '' });
       setFile(null);
       setPreview(null);
-      
+
       // Refresh context
       fetchSystemStats();
-      if (searchId === formData.product_id) fetchAnalytics(null, searchId);
-      
-    } catch (err) {
+      const savedId = String(res.data?.product_id || submittedProductId || '');
+      if (savedId && (String(analytics?.product_id) === savedId || searchId === savedId)) {
+        fetchAnalytics(null, savedId);
+      }
+    } catch {
       toast.error('Submission failed. Please check your details and try again.');
     } finally {
       setIsSubmitting(false);
@@ -129,7 +139,7 @@ export const PriceProvider = ({ children }) => {
     analytics, fetchAnalytics,
     systemStats, fetchSystemStats,
     isSearching, isSubmitting,
-    recentSearches, 
+    recentSearches,
     selectedLocation, setSelectedLocation,
     formData, setFormData,
     preview, handleFileChange, handleSubmit,

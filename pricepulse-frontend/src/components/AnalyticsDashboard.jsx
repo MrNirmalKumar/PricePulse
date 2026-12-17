@@ -89,7 +89,6 @@ const AnalyticsDashboard = () => {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
       doc.setFillColor(99, 102, 241); doc.rect(0, 0, pageW, 32, 'F');
       doc.setFillColor(79, 70, 229);  doc.rect(0, 26, pageW, 6, 'F');
       doc.setTextColor(255,255,255); doc.setFontSize(22); doc.setFont('helvetica','bold');
@@ -264,8 +263,8 @@ const AnalyticsDashboard = () => {
               {/* Smooth gradient bar */}
               <div className="absolute inset-y-0 rounded-full"
                 style={{
-                  left: `${((parseFloat(analytics.fair_range?.low||0) - minP) / (maxP - minP || 1)) * 100}%`,
-                  right: `${100 - ((parseFloat(analytics.fair_range?.high||0) - minP) / (maxP - minP || 1)) * 100}%`,
+                  left: `${Math.max(0, Math.min(100, ((parseFloat(analytics.fair_range?.low||0) - minP) / (maxP - minP || 1)) * 100))}%`,
+                  right: `${Math.max(0, Math.min(100, 100 - ((parseFloat(analytics.fair_range?.high||0) - minP) / (maxP - minP || 1)) * 100))}%`,
                   background: 'linear-gradient(90deg, #34d399 0%, #a3e635 35%, #fbbf24 65%, #f87171 100%)',
                 }} />
               {/* Avg marker */}
@@ -275,7 +274,7 @@ const AnalyticsDashboard = () => {
                 transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.4 }}
                 className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow-lg"
                 style={{
-                  left: `${((avg - minP) / (maxP - minP || 1)) * 100}%`,
+                  left: `${maxP === minP ? 50 : Math.max(0, Math.min(100, ((avg - minP) / (maxP - minP)) * 100))}%`,
                   background: isDark ? '#22d3ee' : '#6366f1',
                   boxShadow: isDark ? '0 0 12px rgba(34,211,238,0.6)' : '0 0 12px rgba(99,102,241,0.5)',
                 }}
@@ -378,6 +377,7 @@ const AnalyticsDashboard = () => {
               <div className="glass-panel card-hover rounded-2xl relative overflow-hidden h-full min-h-[90px] group">
                 <img src={`${IMAGE_BASE}${analytics.last_image}`}
                   loading="lazy"
+                  onLoad={(e) => e.currentTarget.classList.add('loaded')}
                   className="absolute inset-0 w-full h-full object-cover opacity-40 dark:opacity-20 group-hover:scale-105 transition-transform duration-700"
                   alt="Photo proof" />
                 <div className={`absolute inset-0 bg-gradient-to-t ${isDark ? 'from-[#0f1115]' : 'from-white/90 via-white/40'} to-transparent`} />

@@ -46,7 +46,7 @@ const QueryEngine = () => {
     const fetchSugg = async () => {
       if (!searchId || searchId.length < 2) { setSuggestions([]); return; }
       try {
-        const res = await axios.get(`${IMAGE_BASE}/api/suggestions?q=${searchId}`);
+        const res = await axios.get(`${IMAGE_BASE}/api/suggestions?q=${encodeURIComponent(searchId.trim())}`);
         setSuggestions(res.data);
       } catch { /* silent */ }
     };

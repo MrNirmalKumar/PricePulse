@@ -30,7 +30,7 @@ function App() {
     fetchSystemStats();
     const interval = setInterval(fetchSystemStats, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchSystemStats]);
 
   return (
     <div className={`min-h-screen font-sans transition-colors duration-500 relative overflow-hidden

@@ -32,3 +32,4 @@ yarn-debug.log*
 # Application specific
 pricepulse-backend/uploads/*
 !pricepulse-backend/uploads/.gitkeep
+pricepulse-backend/data/
