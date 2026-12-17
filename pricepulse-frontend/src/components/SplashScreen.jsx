@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Activity } from 'lucide-react';
+import { usePrice } from '../context/PriceContext';
 
 const SplashScreen = ({ onDone }) => {
+  const { theme } = usePrice();
+  const isDark = theme === 'dark';
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setExiting(true), 520);
-    const doneTimer = setTimeout(() => onDone(), 760);
+    const fadeTimer = setTimeout(() => setExiting(true), 460);
+    const doneTimer = setTimeout(() => onDone(), 680);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
@@ -18,40 +21,41 @@ const SplashScreen = ({ onDone }) => {
     <motion.div
       initial={{ opacity: 1 }}
       animate={{ opacity: exiting ? 0 : 1 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#080b14] text-white select-none pointer-events-auto"
-      style={{
-        backgroundImage:
-          'radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.16) 0%, transparent 65%)',
-      }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center select-none pointer-events-auto
+        ${isDark ? 'bg-[#07090f] text-white' : 'bg-[#f8fafc] text-slate-900'}`}
     >
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         className="flex flex-col items-center text-center px-6"
       >
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 p-[1.5px] shadow-lg shadow-indigo-500/25 mb-4">
-          <div className="w-full h-full rounded-[calc(1rem-1.5px)] bg-[#0b0f1c] flex items-center justify-center">
-            <Activity size={26} strokeWidth={2.4} className="text-cyan-400" />
-          </div>
+        <div
+          className={`w-13 h-13 rounded-2xl flex items-center justify-center text-white shadow-lg mb-4
+            ${isDark
+              ? 'bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-cyan-500/20'
+              : 'bg-gradient-to-br from-indigo-600 to-violet-600 shadow-indigo-500/25'
+            }`}
+        >
+          <Activity size={24} strokeWidth={2.5} />
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-          Price<span className="text-cyan-400">Pulse</span>
+        <h1 className="text-3xl font-black tracking-tight">
+          Price<span className={isDark ? 'text-cyan-400' : 'text-indigo-600'}>Pulse</span>
         </h1>
 
-        <div className="w-40 h-1 rounded-full bg-white/10 overflow-hidden mt-5">
+        <div className={`w-36 h-1 rounded-full overflow-hidden mt-4 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}>
           <motion.div
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full w-full origin-left bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full"
+            transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+            className={`h-full w-full origin-left rounded-full ${isDark ? 'bg-cyan-400' : 'bg-indigo-600'}`}
           />
         </div>
 
-        <p className="mt-4 text-xs font-semibold tracking-wide text-slate-300">
-          Developed by <span className="text-cyan-400 font-bold">Nirmal Gupta</span>
+        <p className={`mt-3.5 text-xs font-medium tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          Developed by <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Nirmal Gupta</span>
         </p>
       </motion.div>
     </motion.div>

@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import {
   ShieldCheck, Info, Image as ImageIcon, DownloadCloud,
-  TrendingDown, TrendingUp, Sparkles, Brain,
+  TrendingDown, Sparkles, Brain, CheckCircle2, Clock, Shield,
   ArrowUpRight, ArrowDownRight, Minus, X, HelpCircle, ArrowLeft, Plus
 } from 'lucide-react';
-import { PieChart, Pie, Cell } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePrice } from '../context/PriceContext';
 
@@ -18,36 +17,36 @@ const getAISuggestion = (analytics) => {
 
   if (avg <= minP * 1.08 && analytics.total_samples >= 5)
     return {
-      emoji: '🎯', label: 'Best Time to Buy', color: 'success',
-      detail: `Price is near its lowest recorded value of ₹${minP.toFixed(0)}.`,
-      why: `The community average (₹${avg.toFixed(0)}) is very close to the lowest recorded price (₹${minP.toFixed(0)}), making this a great buy right now.`,
+      Icon: CheckCircle2, label: 'Best Time to Buy', color: 'success',
+      detail: `Average is close to the lowest recorded price of ₹${minP.toFixed(0)}.`,
+      why: `The community average (₹${avg.toFixed(0)}) is very close to the lowest recorded price (₹${minP.toFixed(0)}), making this an ideal buy right now.`,
     };
   if (avg >= maxP * 0.92 && maxP > minP)
     return {
-      emoji: '⏳', label: 'Wait or Pick Lower Store', color: 'danger',
-      detail: `Average is close to peak price of ₹${maxP.toFixed(0)}.`,
-      why: `The average (₹${avg.toFixed(0)}) is near the highest recorded price (₹${maxP.toFixed(0)}). Pick a top-ranked cheaper store in the leaderboard below.`,
+      Icon: Clock, label: 'Near Peak — Compare Stores', color: 'danger',
+      detail: `Average sits near the peak price of ₹${maxP.toFixed(0)}.`,
+      why: `The average (₹${avg.toFixed(0)}) is close to the highest recorded price (₹${maxP.toFixed(0)}). Pick a top-ranked cheaper store in the leaderboard below.`,
     };
   if (vol < 10)
     return {
-      emoji: '✅', label: 'Stable — Safe to Buy', color: 'neutral',
-      detail: 'Market price is consistent across stores.',
-      why: `With only ${vol.toFixed(1)}% variation across shops, this price is stable and fair.`,
+      Icon: Shield, label: 'Stable Market — Safe Buy', color: 'neutral',
+      detail: 'Prices are consistent across stores.',
+      why: `With only ${vol.toFixed(1)}% variation across shops, this price is stable and predictable.`,
     };
   if (vol > 25)
     return {
-      emoji: '📉', label: 'High Spread — Compare Stores', color: 'warning',
-      detail: `${vol.toFixed(0)}% variance across stores detected.`,
+      Icon: TrendingDown, label: 'High Spread — Shop Smart', color: 'warning',
+      detail: `${vol.toFixed(0)}% price gap detected across stores.`,
       why: `There is a ${vol.toFixed(0)}% gap between ₹${minP.toFixed(0)} and ₹${maxP.toFixed(0)}. Choose one of the cheapest shops below.`,
     };
   if (avg <= fairHigh && avg >= fairLow)
     return {
-      emoji: '👍', label: 'Fair Deal — Good Buy', color: 'neutral',
+      Icon: CheckCircle2, label: 'Fair Price — Good Buy', color: 'neutral',
       detail: 'Sitting comfortably within the fair price band.',
       why: `The average (₹${avg.toFixed(0)}) sits inside the fair price range of ₹${fairLow.toFixed(0)} – ₹${fairHigh.toFixed(0)}.`,
     };
   return {
-    emoji: '📊', label: 'Moderate Market', color: 'neutral',
+    Icon: Sparkles, label: 'Moderate Market', color: 'neutral',
     detail: 'Price is in the mid range.',
     why: `The average (₹${avg.toFixed(0)}) sits between ₹${minP.toFixed(0)} and ₹${maxP.toFixed(0)}.`,
   };
@@ -73,8 +72,46 @@ const AI_CLS = {
   neutral: { wrap: 'bg-indigo-500/8 border-indigo-500/20', text: 'text-indigo-700 dark:text-indigo-300', icon: 'bg-indigo-500/15 border-indigo-500/25' },
 };
 
+const ConfidenceRing = ({ score, isDark }) => {
+  const size = 84;
+  const stroke = 7;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (score / 100) * circumference;
+
+  return (
+    <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'}
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={isDark ? '#22d3ee' : '#4f46e5'}
+          strokeWidth={stroke}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1)' }}
+        />
+      </svg>
+      <span className={`absolute text-sm font-black tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
+        {score}%
+      </span>
+    </div>
+  );
+};
+
 const AnalyticsDashboard = () => {
-  const { analytics, searchId, clearAnalytics, openAddDrawer, IMAGE_BASE, theme } = usePrice();
+  const { analytics, searchId, productsList, fetchAnalytics, clearAnalytics, openAddDrawer, IMAGE_BASE, theme } = usePrice();
   const isDark = theme === 'dark';
   const [showWhyModal, setShowWhyModal] = useState(false);
 
@@ -121,8 +158,6 @@ const AnalyticsDashboard = () => {
   };
 
   const confidenceScore = Math.min(Math.round((analytics.total_samples / 30) * 100), 100);
-  const PIE_COLORS = isDark ? ['#22d3ee', '#1e293b'] : ['#4f46e5', '#e2e8f0'];
-  const pieData = [{ value: confidenceScore }, { value: 100 - confidenceScore }];
   const avg = parseFloat(analytics.average_price);
   const minP = parseFloat(analytics.min_price);
   const maxP = parseFloat(analytics.max_price);
@@ -140,16 +175,16 @@ const AnalyticsDashboard = () => {
   const TrendIcon = trend?.Icon || Minus;
 
   return (
-    <div className="space-y-5">
-      {/* Top Action Breadcrumb Bar */}
+    <div className="space-y-4">
+      {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={clearAnalytics}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer
               ${isDark
-                ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                ? 'bg-[#0f131d] border-white/10 text-slate-200 hover:bg-white/8'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
           >
@@ -164,21 +199,21 @@ const AnalyticsDashboard = () => {
           <button
             type="button"
             onClick={() => openAddDrawer(analytics)}
-            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-colors
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-colors cursor-pointer
               ${isDark
                 ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25'
                 : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
               }`}
           >
-            <Plus size={14} /> Report Price for This Item
+            <Plus size={14} /> Report Price
           </button>
           <button
             type="button"
             onClick={handleDownloadPDF}
             aria-label="Download PDF report"
-            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-colors
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-colors cursor-pointer
               ${isDark
-                ? 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                ? 'bg-[#0f131d] border-white/10 text-slate-200 hover:bg-white/8'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
           >
@@ -186,6 +221,33 @@ const AnalyticsDashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Instant 1-Click Product Switcher Strip */}
+      {productsList.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+          {productsList.map((p) => {
+            const isCurrent = String(p.id) === String(analytics.product_id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => fetchAnalytics(null, String(p.id))}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer
+                  ${isCurrent
+                    ? isDark
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                      : 'bg-slate-900 text-white border-slate-900 font-bold'
+                    : isDark
+                      ? 'bg-[#0f131d] border-white/8 text-slate-400 hover:text-white'
+                      : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                  }`}
+              >
+                {p.name.split('(')[0].trim()}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Main Intelligence Bento */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -233,11 +295,11 @@ const AnalyticsDashboard = () => {
             {/* Smart Insight */}
             <div className={`mb-6 flex items-center gap-3.5 px-4 py-3.5 rounded-2xl border ${aiCls.wrap}`}>
               <div className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center border ${aiCls.icon}`}>
-                <Brain size={17} className={aiCls.text} />
+                <aiSug.Icon size={17} className={aiCls.text} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-sm font-bold ${aiCls.text}`}>
-                  {aiSug.emoji} {aiSug.label}
+                  {aiSug.label}
                 </p>
                 <p className={`text-xs font-medium mt-0.5 opacity-90 ${aiCls.text}`}>
                   {aiSug.detail}
@@ -246,7 +308,7 @@ const AnalyticsDashboard = () => {
               <button
                 type="button"
                 onClick={() => setShowWhyModal(true)}
-                className={`shrink-0 flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl border ${aiCls.icon} ${aiCls.text}`}
+                className={`shrink-0 flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl border cursor-pointer ${aiCls.icon} ${aiCls.text}`}
               >
                 <HelpCircle size={13} /> Why?
               </button>
@@ -256,26 +318,25 @@ const AnalyticsDashboard = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Fair Price Range <Info size={12} />
+                  Fair Price Band <Info size={12} />
                 </span>
                 <span className={`text-xs font-mono font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   ₹{parseFloat(analytics.fair_range?.low || 0).toFixed(2)} — ₹{parseFloat(analytics.fair_range?.high || 0).toFixed(2)}
                 </span>
               </div>
-              <div className={`relative h-2.5 rounded-full ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}>
+              <div className={`relative h-2 rounded-full ${isDark ? 'bg-white/10' : 'bg-slate-100'}`}>
                 <div
-                  className="absolute inset-y-0 rounded-full"
+                  className={`absolute inset-y-0 rounded-full ${isDark ? 'bg-cyan-500/40' : 'bg-indigo-200'}`}
                   style={{
                     left: `${Math.max(0, Math.min(100, ((parseFloat(analytics.fair_range?.low || 0) - minP) / (maxP - minP || 1)) * 100))}%`,
                     right: `${Math.max(0, Math.min(100, 100 - ((parseFloat(analytics.fair_range?.high || 0) - minP) / (maxP - minP || 1)) * 100))}%`,
-                    background: 'linear-gradient(90deg, #10b981 0%, #84cc16 40%, #f59e0b 75%, #ef4444 100%)',
                   }}
                 />
                 <div
-                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow"
+                  className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full border-2 shadow
+                    ${isDark ? 'bg-cyan-400 border-[#0f131d]' : 'bg-indigo-600 border-white'}`}
                   style={{
                     left: `${maxP === minP ? 50 : Math.max(0, Math.min(100, ((avg - minP) / (maxP - minP)) * 100))}%`,
-                    background: isDark ? '#22d3ee' : '#4f46e5',
                   }}
                 />
               </div>
@@ -284,7 +345,7 @@ const AnalyticsDashboard = () => {
 
           <div className={`mt-5 pt-4 border-t flex items-center justify-between text-xs ${isDark ? 'border-white/10 text-slate-400' : 'border-slate-200/80 text-slate-500'}`}>
             <span>Calculated from <strong className={isDark ? 'text-white' : 'text-slate-900'}>{analytics.total_samples} verified store reports</strong></span>
-            <span>Min ₹{minP.toFixed(2)} · Max ₹{maxP.toFixed(2)}</span>
+            <span className="font-mono">Range ₹{minP.toFixed(2)} – ₹{maxP.toFixed(2)}</span>
           </div>
         </div>
 
@@ -295,64 +356,49 @@ const AnalyticsDashboard = () => {
               <p className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Data Confidence
               </p>
-              <p className={`text-3xl font-black mt-1 ${isDark ? 'text-cyan-400' : 'text-indigo-600'}`}>
+              <p className={`text-3xl font-black tabular-nums mt-1 ${isDark ? 'text-cyan-400' : 'text-indigo-600'}`}>
                 {confidenceScore}%
               </p>
               <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {analytics.total_samples} of 30 benchmark reports
               </p>
             </div>
-            <div className="tooltip-wrap relative shrink-0" style={{ width: 88, height: 88 }}>
+            <div className="tooltip-wrap">
               <span className="tooltip-tip">{analytics.total_samples} reports = {confidenceScore}% confidence</span>
-              <PieChart width={88} height={88}>
-                <Pie data={pieData} cx={44} cy={44} innerRadius={27} outerRadius={40} dataKey="value" startAngle={90} endAngle={-270} stroke="none">
-                  {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % 2]} />)}
-                </Pie>
-              </PieChart>
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <span className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-800'}`}>{confidenceScore}%</span>
-              </div>
+              <ConfidenceRing score={confidenceScore} isDark={isDark} />
             </div>
           </div>
 
-          <div className="glass-panel rounded-2xl p-4 space-y-2">
+          <div className="glass-panel rounded-2xl p-4 space-y-2.5 flex-1 flex flex-col justify-center">
             {[
               { label: 'Lowest Found', value: minP, cls: 'tag-success' },
               { label: 'Community Avg', value: avg, cls: 'tag-neutral' },
               { label: 'Highest Found', value: maxP, cls: 'tag-danger' },
             ].map(({ label, value, cls }) => (
-              <div key={label} className={`flex items-center justify-between px-4 py-2.5 rounded-xl ${cls}`}>
+              <div key={label} className={`flex items-center justify-between px-4 py-3 rounded-xl ${cls}`}>
                 <span className="text-xs font-bold">{label}</span>
                 <span className="font-mono font-black text-base">₹{parseFloat(value).toFixed(2)}</span>
               </div>
             ))}
           </div>
 
-          <div className="flex-1 min-h-[110px]">
-            {analytics.last_image ? (
-              <div className="glass-panel rounded-2xl relative overflow-hidden h-full min-h-[110px] group">
-                <img
-                  src={`${IMAGE_BASE}${analytics.last_image}`}
-                  loading="lazy"
-                  onLoad={(e) => e.currentTarget.classList.add('loaded')}
-                  className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-300"
-                  alt="Photo proof"
-                />
-                <div className="absolute bottom-3 left-3">
-                  <span className={`text-xs font-bold flex items-center gap-1.5 px-3 py-1 rounded-full border
-                    ${isDark ? 'bg-black/60 border-white/15 text-slate-100' : 'bg-white/95 border-slate-200 text-slate-800'}`}>
-                    <ImageIcon size={12} /> Photo Proof
-                  </span>
-                </div>
+          {analytics.last_image && (
+            <div className="glass-panel rounded-2xl relative overflow-hidden h-32 group">
+              <img
+                src={`${IMAGE_BASE}${analytics.last_image}`}
+                loading="lazy"
+                onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-300"
+                alt="Photo proof"
+              />
+              <div className="absolute bottom-3 left-3">
+                <span className={`text-xs font-bold flex items-center gap-1.5 px-3 py-1 rounded-full border
+                  ${isDark ? 'bg-black/65 border-white/15 text-slate-100' : 'bg-white/95 border-slate-200 text-slate-800'}`}>
+                  <ImageIcon size={12} /> Photo Proof
+                </span>
               </div>
-            ) : (
-              <div className={`rounded-2xl border border-dashed flex items-center justify-center gap-2 h-full min-h-[96px]
-                ${isDark ? 'border-white/12 bg-white/3 text-slate-500' : 'border-slate-300 bg-slate-50 text-slate-400'}`}>
-                <ImageIcon size={16} />
-                <span className="text-xs font-medium">No photo proof attached yet</span>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -372,13 +418,16 @@ const AnalyticsDashboard = () => {
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
               className={`w-full max-w-md rounded-2xl shadow-2xl border overflow-hidden
-                ${isDark ? 'bg-[#111521] border-white/10' : 'bg-white border-slate-200'}`}
+                ${isDark ? 'bg-[#0f131d] border-white/10' : 'bg-white border-slate-200'}`}
             >
               <div className="p-6">
                 <div className="flex items-start justify-between mb-3">
-                  <h2 className={`text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {aiSug.emoji} {aiSug.label}
-                  </h2>
+                  <div className="flex items-center gap-2.5">
+                    <Brain size={18} className={isDark ? 'text-cyan-400' : 'text-indigo-600'} />
+                    <h2 className={`text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      {aiSug.label}
+                    </h2>
+                  </div>
                   <button type="button" onClick={() => setShowWhyModal(false)}
                     className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-white/10 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}>
                     <X size={16} />
