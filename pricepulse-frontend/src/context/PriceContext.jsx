@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 
@@ -17,6 +17,8 @@ export const PriceProvider = ({ children }) => {
   const [searchId, setSearchId] = useState('');
   const [analytics, setAnalytics] = useState(null);
   const [systemStats, setSystemStats] = useState(null);
+  const [productsList, setProductsList] = useState([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [recentSearches, setRecentSearches] = useState(() => {
@@ -31,6 +33,8 @@ export const PriceProvider = ({ children }) => {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(Date.now());
+
+  const analyticsCacheRef = useRef(new Map());
 
   const API_BASE = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : 'https://pricepulse-backend-w48l.onrender.com');
   const API_URL = `${API_BASE}/api`;
@@ -54,40 +58,73 @@ export const PriceProvider = ({ children }) => {
     }
   }, [API_URL]);
 
-  const fetchAnalytics = useCallback(async (e, customId = null) => {
+  const fetchProducts = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_URL}/products`);
+      if (Array.isArray(res.data)) {
+        setProductsList(res.data);
+      }
+    } catch {
+      console.error('Products fetch failed');
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  }, [API_URL]);
+
+  const fetchAnalytics = useCallback(async (e, customId = null, options = {}) => {
     if (e) e.preventDefault();
     const rawId = customId ?? searchId;
     const finalId = String(rawId || '').trim();
     if (!finalId) return;
 
-    setIsSearching(true);
+    const cacheKey = finalId.toLowerCase();
     setSelectedLocation('All Areas');
+
+    if (!options.bypassCache && analyticsCacheRef.current.has(cacheKey)) {
+      const cached = analyticsCacheRef.current.get(cacheKey);
+      setAnalytics(cached);
+      setSearchId(String(cached.product_id || finalId));
+      return;
+    }
+
+    setIsSearching(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 400)); // Smooth loading transition
       const response = await axios.get(`${API_URL}/analytics/${encodeURIComponent(finalId)}`);
 
       if (response.data && response.data.total_samples > 0) {
-        setAnalytics(response.data);
-        const resolvedId = String(response.data.product_id || finalId);
+        const data = response.data;
+        const resolvedId = String(data.product_id || finalId);
+        analyticsCacheRef.current.set(cacheKey, data);
+        analyticsCacheRef.current.set(resolvedId.toLowerCase(), data);
 
-        // Add to recent searches
+        setAnalytics(data);
+        setSearchId(resolvedId);
+
         setRecentSearches(prev => {
-          const newSearch = { id: resolvedId, name: response.data.product_name, time: Date.now() };
+          const newSearch = { id: resolvedId, name: data.product_name, time: Date.now() };
           const filtered = prev.filter(s => String(s.id) !== resolvedId);
           return [newSearch, ...filtered].slice(0, 5);
         });
 
-        toast.success(`Found prices for ${response.data.product_name}!`);
+        if (!options.silent) {
+          toast.success(`Loaded ${data.product_name}`);
+        }
       } else {
         setAnalytics(null);
         toast.error('No prices found for this product yet.');
       }
     } catch {
-      toast.error('Could not connect to server. Please check if backend is running.');
+      toast.error('Could not connect to server. Please try again.');
     } finally {
       setIsSearching(false);
     }
   }, [API_URL, searchId]);
+
+  const clearAnalytics = useCallback(() => {
+    setAnalytics(null);
+    setSearchId('');
+    setSelectedLocation('All Areas');
+  }, []);
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
@@ -111,18 +148,20 @@ export const PriceProvider = ({ children }) => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      toast.success('Price submitted successfully! Thank you 🙏');
+      toast.success('Price saved to live database!');
 
-      // Reset form
       setFormData({ product_id: '', product_name: '', price: '', location: '', store_name: '' });
       setFile(null);
       setPreview(null);
 
-      // Refresh context
+      // Invalidate cache & refresh
+      analyticsCacheRef.current.clear();
       fetchSystemStats();
+      fetchProducts();
+
       const savedId = String(res.data?.product_id || submittedProductId || '');
       if (savedId && (String(analytics?.product_id) === savedId || searchId === savedId)) {
-        fetchAnalytics(null, savedId);
+        fetchAnalytics(null, savedId, { bypassCache: true, silent: true });
       }
     } catch {
       toast.error('Submission failed. Please check your details and try again.');
@@ -136,8 +175,9 @@ export const PriceProvider = ({ children }) => {
   const value = {
     theme, toggleTheme,
     searchId, setSearchId,
-    analytics, fetchAnalytics,
+    analytics, fetchAnalytics, clearAnalytics,
     systemStats, fetchSystemStats,
+    productsList, fetchProducts, isLoadingProducts,
     isSearching, isSubmitting,
     recentSearches,
     selectedLocation, setSelectedLocation,

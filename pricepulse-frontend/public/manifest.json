@@ -1,11 +1,11 @@
 {
-  "name": "PricePulse Matrix",
+  "name": "PricePulse — Live Price Intelligence",
   "short_name": "PricePulse",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#050505",
-  "theme_color": "#06b6d4",
-  "description": "Hyperlocal Price Intelligence Node",
+  "background_color": "#070913",
+  "theme_color": "#6366f1",
+  "description": "Real-time community price intelligence platform developed by Nirmal Gupta",
   "icons": [
     {
       "src": "/favicon.svg",

@@ -176,7 +176,9 @@ if (useMysql) {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     ssl: getMysqlSslConfig(),
-    connectTimeout: 4000,
+    connectTimeout: 10000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0

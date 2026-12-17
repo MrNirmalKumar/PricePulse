@@ -166,6 +166,30 @@ exports.getSuggestions = async (req, res) => {
   }
 };
 
+exports.getAllProducts = async (req, res) => {
+  try {
+    const query = `
+      SELECT
+        p.id,
+        p.name,
+        p.category,
+        COUNT(pe.id) AS total_samples,
+        ROUND(AVG(pe.price), 2) AS average_price,
+        ROUND(MIN(pe.price), 2) AS min_price,
+        ROUND(MAX(pe.price), 2) AS max_price
+      FROM products p
+      LEFT JOIN price_entries pe ON pe.product_id = p.id
+      GROUP BY p.id, p.name, p.category
+      ORDER BY total_samples DESC, p.id ASC
+    `;
+    const [rows] = await db.query(query);
+    res.json(rows);
+  } catch (err) {
+    console.error('Products List Error:', err);
+    res.status(500).json({ error: 'Server Error' });
+  }
+};
+
 exports.getProductById = async (req, res) => {
   const { id } = req.params;
   try {

@@ -38,7 +38,7 @@ const DataInjection = () => {
         setShowSug(true);
         updatePos();
       } catch { setSuggestions([]); }
-    }, 280);
+    }, 200);
     return () => clearTimeout(t);
   }, [formData.product_name, IMAGE_BASE]);
 
@@ -65,12 +65,9 @@ const DataInjection = () => {
   const dropdown = showSug && suggestions.length > 0 && (
     <div style={dropdownStyle}
       className={`rounded-2xl shadow-xl overflow-hidden border
-        ${isDark
-          ? 'bg-[#161920] border-white/10'
-          : 'bg-white border-indigo-100'
-        }`}>
-      <p className={`text-[9px] font-black uppercase tracking-widest px-4 pt-3 pb-1 border-b
-        ${isDark ? 'text-slate-500 border-white/5' : 'text-slate-400 border-slate-100'}`}>
+        ${isDark ? 'bg-[#111625] border-white/10' : 'bg-white border-indigo-100'}`}>
+      <p className={`text-[11px] font-bold uppercase tracking-wider px-4 pt-2.5 pb-1.5 border-b
+        ${isDark ? 'text-slate-400 border-white/5' : 'text-slate-500 border-slate-100'}`}>
         Matching Products
       </p>
       {suggestions.map((s) => (
@@ -78,60 +75,55 @@ const DataInjection = () => {
           key={s.id}
           type="button"
           onMouseDown={(e) => { e.preventDefault(); pickSuggestion(s); }}
-          className={`w-full text-left px-4 py-2.5 flex items-start gap-3 border-b last:border-0 transition-colors
-            ${isDark
-              ? 'border-white/5 hover:bg-white/5'
-              : 'border-slate-100 hover:bg-indigo-50'
-            }`}
+          className={`w-full text-left px-4 py-2.5 flex items-center gap-3 border-b last:border-0 transition-colors
+            ${isDark ? 'border-white/5 hover:bg-white/5' : 'border-slate-100 hover:bg-indigo-50'}`}
         >
-          <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5
-            ${isDark ? 'bg-cyan-500/10' : 'bg-indigo-100'}`}>
-            <span className={`text-[10px] font-black ${isDark ? 'text-cyan-400' : 'text-indigo-600'}`}>{s.id}</span>
-          </div>
+          <span className={`px-2 py-1 rounded-lg text-xs font-mono font-bold
+            ${isDark ? 'bg-cyan-500/10 text-cyan-400' : 'bg-indigo-100 text-indigo-700'}`}>
+            #{s.id}
+          </span>
           <div>
             <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-800'}`}>{s.name}</p>
-            <p className={`text-[10px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{s.category}</p>
+            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{s.category}</p>
           </div>
         </button>
       ))}
     </div>
   );
 
-  const inputClass = `input-field w-full rounded-xl px-4 py-3.5 outline-none text-sm font-medium transition-all
+  const inputClass = `input-field w-full rounded-xl px-3.5 py-3 outline-none text-sm font-medium transition-all
     ${isDark
-      ? 'bg-white/6 border border-white/12 text-white placeholder-slate-500 focus:border-cyan-500/60 focus:bg-white/10'
-      : 'bg-white border border-slate-200 text-slate-800 placeholder-slate-400 shadow-sm focus:border-indigo-400 focus:shadow-indigo-100/80 focus:shadow-md'
+      ? 'bg-white/5 border border-white/12 text-white placeholder-slate-500'
+      : 'bg-white border border-slate-200 text-slate-800 placeholder-slate-400 shadow-sm'
     }`;
 
   return (
-    <div className="glass-panel rounded-2xl p-6">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center
-          ${isDark ? 'bg-cyan-500/10 text-cyan-400' : 'bg-indigo-100 text-indigo-600'}`}>
-          <PlusCircle size={18} />
+    <div className="glass-panel rounded-2xl p-5">
+      <div className="flex items-center gap-3 mb-4">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center
+          ${isDark ? 'bg-cyan-500/15 text-cyan-400' : 'bg-indigo-100 text-indigo-600'}`}>
+          <PlusCircle size={20} />
         </div>
         <div>
-          <h2 className={`font-black text-base leading-tight ${isDark ? 'text-white' : 'text-slate-800'}`}>
+          <h2 className={`font-black text-base leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
             Add a Price
           </h2>
-          <p className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-            Help others by sharing what you paid
+          <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            Submit a real store price to the live ledger
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         <input type="hidden" value={formData.product_id || ''} name="product_id" readOnly />
 
-        {/* Product Name */}
         <div className="space-y-1.5" ref={wrapperRef}>
-          <label htmlFor="product_name" className={`text-[10px] font-bold uppercase tracking-wider flex items-center justify-between
-            ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            <span className="flex items-center gap-1.5"><Search size={10} /> Product Name</span>
+          <label htmlFor="product_name" className={`text-xs font-bold flex items-center justify-between
+            ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <span className="flex items-center gap-1.5"><Search size={12} /> Product Name</span>
             {selectedProduct && (
-              <span className="flex items-center gap-1 text-emerald-500 text-[9px] normal-case tracking-normal font-bold">
-                <CheckCircle2 size={10} /> Found · {selectedProduct.category}
+              <span className="flex items-center gap-1 text-emerald-500 text-xs font-bold">
+                <CheckCircle2 size={12} /> {selectedProduct.category}
               </span>
             )}
           </label>
@@ -141,55 +133,50 @@ const DataInjection = () => {
               ref={inputRef}
               required
               type="text"
-              placeholder='e.g. Amul Milk, Dettol...'
+              placeholder="e.g. Amul Milk, Dettol..."
               value={formData.product_name || ''}
               onChange={handleNameChange}
-              onFocus={() => { setShowSug(true); updatePos(); }}
-              className={inputClass + ` ${selectedProduct ? (isDark ? ' border-emerald-500/40' : ' border-emerald-400') : ''}`}
+              onFocus={() => { if (suggestions.length > 0) { setShowSug(true); updatePos(); } }}
+              className={inputClass + (selectedProduct ? (isDark ? ' border-emerald-500/50' : ' border-emerald-400') : '')}
             />
-            {selectedProduct && <CheckCircle2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />}
+            {selectedProduct && <CheckCircle2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />}
           </div>
           {ReactDOM.createPortal(dropdown, document.body)}
         </div>
 
-        {/* Price */}
         <div className="space-y-1.5">
-          <label htmlFor="price" className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5
-            ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            <IndianRupee size={10} /> Price You Paid (₹)
+          <label htmlFor="price" className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <IndianRupee size={12} /> Price You Paid (₹)
           </label>
           <input
             id="price"
-            required type="number" step="0.01" placeholder="0.00"
+            required type="number" step="0.01" min="0.01" placeholder="0.00"
             value={formData.price}
             onChange={(e) => setFormData({ ...formData, price: e.target.value })}
             className={inputClass + ` font-mono ${isDark ? 'text-cyan-400' : 'text-indigo-700'}`}
           />
         </div>
 
-        {/* City + Shop — side by side */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor="location" className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5
-              ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <MapPin size={10} /> City / Area
+            <label htmlFor="location" className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <MapPin size={12} /> City / Area
             </label>
             <input
               id="location"
-              required type="text" placeholder="e.g. Delhi, Noida"
+              required type="text" placeholder="e.g. Delhi"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               className={inputClass}
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="store_name" className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5
-              ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <Store size={10} /> Shop Name
+            <label htmlFor="store_name" className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <Store size={12} /> Shop Name
             </label>
             <input
               id="store_name"
-              required type="text" placeholder="e.g. Big Bazaar"
+              required type="text" placeholder="e.g. Reliance"
               value={formData.store_name}
               onChange={(e) => setFormData({ ...formData, store_name: e.target.value })}
               className={inputClass}
@@ -197,49 +184,43 @@ const DataInjection = () => {
           </div>
         </div>
 
-        {/* Photo Upload */}
         <div className="space-y-1.5">
-          <label htmlFor="photo_upload" className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5
-            ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            <Camera size={10} /> Add a Photo
-            <span className={`font-normal normal-case tracking-normal text-[9px] ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>(optional)</span>
+          <label htmlFor="photo_upload" className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            <Camera size={12} /> Photo Proof <span className={`font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>(optional)</span>
           </label>
           <div className="relative group cursor-pointer">
             <input id="photo_upload" type="file" accept="image/*" onChange={handleFileChange}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-            <div className={`w-full border-2 border-dashed rounded-xl flex items-center justify-center h-20 overflow-hidden transition-all
+            <div className={`w-full border-2 border-dashed rounded-xl flex items-center justify-center h-16 overflow-hidden transition-colors
               ${isDark
-                ? 'border-white/10 bg-white/5 group-hover:border-cyan-500/40 group-hover:bg-cyan-500/5'
-                : 'border-slate-300/60 bg-slate-50 group-hover:border-indigo-400/60 group-hover:bg-indigo-50/60'
+                ? 'border-white/12 bg-white/4 group-hover:border-cyan-500/40'
+                : 'border-slate-300 bg-slate-50 group-hover:border-indigo-400'
               }`}>
               {preview ? (
                 <img src={preview} className="h-full w-full object-cover" alt="Preview" />
               ) : (
-                <div className={`flex flex-col items-center gap-1 pointer-events-none
-                  ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                  <Camera size={20} strokeWidth={1.5} />
-                  <span className="text-[10px] font-medium">Click to upload</span>
+                <div className={`flex items-center gap-2 pointer-events-none ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <Camera size={16} />
+                  <span className="text-xs font-medium">Click to upload receipt / item</span>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Submit Button */}
         <button
           type="submit"
           disabled={isSubmitting || !formData.product_name}
-          className={`w-full py-4 rounded-xl font-black text-base text-white transition-all btn-primary
-            disabled:opacity-50 flex items-center justify-center gap-2
+          className={`w-full py-3.5 rounded-xl font-bold text-sm text-white transition-all btn-primary
+            disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg
             ${isDark
-              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-[0_4px_20px_rgba(6,182,212,0.35)] hover:shadow-[0_8px_30px_rgba(6,182,212,0.45)]'
-              : 'bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 shadow-[0_4px_20px_rgba(99,102,241,0.35)] hover:shadow-[0_8px_30px_rgba(99,102,241,0.45)]'
-            }
-            hover:scale-[1.02] active:scale-95`}
+              ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 shadow-cyan-500/20'
+              : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-indigo-500/25'
+            }`}
         >
           {isSubmitting
-            ? <><Loader2 size={16} className="animate-spin" /> Submitting...</>
-            : <><PlusCircle size={16} /> Submit Price</>
+            ? <><Loader2 size={16} className="animate-spin" /> Saving...</>
+            : <><PlusCircle size={16} /> Submit Live Price</>
           }
         </button>
       </form>
