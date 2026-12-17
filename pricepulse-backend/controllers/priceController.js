@@ -166,6 +166,77 @@ exports.getSuggestions = async (req, res) => {
   }
 };
 
+exports.getBootstrap = async (req, res) => {
+  try {
+    const [statsRows, productRows, entryRows] = await Promise.all([
+      db.query(`
+        SELECT 
+          (SELECT COUNT(DISTINCT id) FROM products) as total_products,
+          (SELECT COUNT(*) FROM price_entries) as total_entries,
+          (SELECT COUNT(DISTINCT location) FROM price_entries) as total_locations,
+          (SELECT COUNT(DISTINCT store_name) FROM price_entries) as total_vendors
+      `),
+      db.query(`
+        SELECT
+          p.id,
+          p.name,
+          p.category,
+          COUNT(pe.id) AS total_samples,
+          ROUND(AVG(pe.price), 2) AS average_price,
+          ROUND(MIN(pe.price), 2) AS min_price,
+          ROUND(MAX(pe.price), 2) AS max_price
+        FROM products p
+        LEFT JOIN price_entries pe ON pe.product_id = p.id
+        GROUP BY p.id, p.name, p.category
+        ORDER BY total_samples DESC, p.id ASC
+      `),
+      db.query(`
+        SELECT pe.*, p.category, p.name as p_name
+        FROM price_entries pe
+        LEFT JOIN products p ON pe.product_id = p.id
+        ORDER BY pe.product_id ASC, CAST(pe.price AS DECIMAL(10,2)) ASC
+      `)
+    ]);
+
+    const entriesByProduct = {};
+    for (const row of entryRows[0]) {
+      if (!entriesByProduct[row.product_id]) entriesByProduct[row.product_id] = [];
+      entriesByProduct[row.product_id].push(row);
+    }
+
+    const analyticsById = {};
+    for (const [pid, results] of Object.entries(entriesByProduct)) {
+      const prices = results.map(r => parseFloat(r.price));
+      const avgNum = prices.reduce((a, b) => a + b, 0) / prices.length;
+      const last_image = results.find(r => r.image_path && r.image_path !== 'img1')?.image_path || results[0].image_path;
+      analyticsById[pid] = {
+        product_id: results[0].product_id,
+        product_name: results[0].p_name || results[0].product_name || 'Unknown Product',
+        category: results[0].category || 'General',
+        total_samples: results.length,
+        average_price: avgNum.toFixed(2),
+        min_price: Math.min(...prices).toFixed(2),
+        max_price: Math.max(...prices).toFixed(2),
+        fair_range: {
+          low: (avgNum * 0.9).toFixed(2),
+          high: (avgNum * 1.1).toFixed(2)
+        },
+        last_image,
+        raw_data: results
+      };
+    }
+
+    res.json({
+      stats: statsRows[0][0],
+      products: productRows[0],
+      analyticsById
+    });
+  } catch (err) {
+    console.error('Bootstrap Error:', err);
+    res.status(500).json({ error: 'Server Error' });
+  }
+};
+
 exports.getAllProducts = async (req, res) => {
   try {
     const query = `

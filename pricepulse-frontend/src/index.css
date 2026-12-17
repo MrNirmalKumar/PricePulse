@@ -21,7 +21,7 @@ body {
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.2);
+  background: rgba(79, 70, 229, 0.16);
   color: #4f46e5;
 }
 
@@ -30,43 +30,42 @@ button, input, select, textarea {
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   GLASS PANEL — Fast, GPU-friendly translucent cards
+   CRISP SAAS SURFACE — Linear / Vercel / Stripe Precision
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .glass-panel {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px rgba(99, 102, 241, 0.06);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .glass-panel:hover {
-  border-color: rgba(99, 102, 241, 0.22);
-  box-shadow:
-    0 4px 12px rgba(99, 102, 241, 0.08),
-    0 12px 32px rgba(99, 102, 241, 0.08);
+  border-color: #cbd5e1;
 }
 
 .dark .glass-panel {
-  background: rgba(14, 18, 30, 0.88);
+  background: #111521;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .dark .glass-panel:hover {
-  border-color: rgba(34, 211, 238, 0.24);
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.card-hover {
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+.dark .card-hover:hover {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   PRICE HIGHLIGHT
+   TYPOGRAPHY & ACCENTS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .price-hero {
   font-variant-numeric: tabular-nums;
@@ -74,25 +73,8 @@ button, input, select, textarea {
   line-height: 1;
 }
 
-.price-glow-light {
-  text-shadow: 0 2px 18px rgba(99, 102, 241, 0.14);
-}
-
-.price-glow-dark {
-  text-shadow: 0 0 36px rgba(34, 211, 238, 0.28);
-}
-
-.card-hover {
-  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.card-hover:hover {
-  transform: translateY(-2px);
-}
-
 .btn-primary {
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 .btn-primary:hover {
   transform: translateY(-1px);
@@ -101,13 +83,11 @@ button, input, select, textarea {
   transform: scale(0.98);
 }
 
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   SEMANTIC TOKENS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* Semantic Status Pills */
 .tag-success {
   background: rgba(16, 185, 129, 0.1);
-  color: #059669;
-  border: 1px solid rgba(16, 185, 129, 0.24);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.22);
 }
 .dark .tag-success {
   background: rgba(16, 185, 129, 0.14);
@@ -116,8 +96,8 @@ button, input, select, textarea {
 }
 
 .tag-danger {
-  background: rgba(239, 68, 68, 0.09);
-  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
   border: 1px solid rgba(239, 68, 68, 0.2);
 }
 .dark .tag-danger {
@@ -128,7 +108,7 @@ button, input, select, textarea {
 
 .tag-warning {
   background: rgba(245, 158, 11, 0.1);
-  color: #d97706;
+  color: #b45309;
   border: 1px solid rgba(245, 158, 11, 0.22);
 }
 .dark .tag-warning {
@@ -138,24 +118,24 @@ button, input, select, textarea {
 }
 
 .tag-neutral {
-  background: rgba(99, 102, 241, 0.09);
-  color: #4f46e5;
-  border: 1px solid rgba(99, 102, 241, 0.18);
+  background: rgba(79, 70, 229, 0.08);
+  color: #4338ca;
+  border: 1px solid rgba(79, 70, 229, 0.18);
 }
 .dark .tag-neutral {
   background: rgba(99, 102, 241, 0.15);
-  color: #818cf8;
-  border-color: rgba(99, 102, 241, 0.25);
+  color: #a5b4fc;
+  border-color: rgba(99, 102, 241, 0.28);
 }
 
 .input-field:focus {
   outline: none;
-  border-color: rgba(99, 102, 241, 0.65);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 .dark .input-field:focus {
-  border-color: rgba(34, 211, 238, 0.55);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
 }
 
 .accent-success { border-left: 3px solid #10b981; }
@@ -170,34 +150,27 @@ button, input, select, textarea {
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  background: rgba(15, 17, 24, 0.95);
-  color: #e2e8f0;
+  background: #0f172a;
+  color: #f8fafc;
   font-size: 11px;
-  font-weight: 700;
-  padding: 6px 10px;
+  font-weight: 600;
+  padding: 5px 10px;
   border-radius: 8px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.14s ease;
   z-index: 100;
-  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .tooltip-wrap:hover .tooltip-tip { opacity: 1; }
 
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   SCROLLBAR & RECHARTS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* Scrollbar & Recharts */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.18); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.35); }
-.dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
-.dark ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.4); }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.25); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.45); }
 .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.22); border-radius: 8px; }
 
 .recharts-tooltip-wrapper { pointer-events: none !important; }
-.recharts-active-dot circle { transition: r 80ms ease; }
 .recharts-surface { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {

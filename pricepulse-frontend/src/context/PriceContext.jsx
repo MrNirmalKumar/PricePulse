@@ -21,6 +21,7 @@ export const PriceProvider = ({ children }) => {
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [recentSearches, setRecentSearches] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('recentSearches') || '[]');
@@ -48,6 +49,40 @@ export const PriceProvider = ({ children }) => {
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
+  const hydrateBootstrap = useCallback((payload) => {
+    if (payload.stats) setSystemStats(payload.stats);
+    if (Array.isArray(payload.products)) setProductsList(payload.products);
+    if (payload.analyticsById) {
+      for (const [pid, data] of Object.entries(payload.analyticsById)) {
+        analyticsCacheRef.current.set(String(pid).toLowerCase(), data);
+        if (data.product_name) {
+          analyticsCacheRef.current.set(data.product_name.toLowerCase(), data);
+        }
+      }
+    }
+    setLastUpdated(Date.now());
+  }, []);
+
+  const bootstrapMarket = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_URL}/bootstrap`);
+      hydrateBootstrap(res.data);
+    } catch {
+      // Fallback if backend is mid-deploy without /bootstrap
+      try {
+        const [statsRes, prodRes] = await Promise.all([
+          axios.get(`${API_URL}/system-stats`),
+          axios.get(`${API_URL}/products`),
+        ]);
+        hydrateBootstrap({ stats: statsRes.data, products: prodRes.data });
+      } catch {
+        console.error('Market bootstrap failed');
+      }
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  }, [API_URL, hydrateBootstrap]);
+
   const fetchSystemStats = useCallback(async () => {
     try {
       const res = await axios.get(`${API_URL}/system-stats`);
@@ -58,18 +93,14 @@ export const PriceProvider = ({ children }) => {
     }
   }, [API_URL]);
 
-  const fetchProducts = useCallback(async () => {
-    try {
-      const res = await axios.get(`${API_URL}/products`);
-      if (Array.isArray(res.data)) {
-        setProductsList(res.data);
-      }
-    } catch {
-      console.error('Products fetch failed');
-    } finally {
-      setIsLoadingProducts(false);
-    }
-  }, [API_URL]);
+  const recordRecent = useCallback((data) => {
+    const resolvedId = String(data.product_id);
+    setRecentSearches(prev => {
+      const newSearch = { id: resolvedId, name: data.product_name, time: Date.now() };
+      const filtered = prev.filter(s => String(s.id) !== resolvedId);
+      return [newSearch, ...filtered].slice(0, 5);
+    });
+  }, []);
 
   const fetchAnalytics = useCallback(async (e, customId = null, options = {}) => {
     if (e) e.preventDefault();
@@ -80,11 +111,18 @@ export const PriceProvider = ({ children }) => {
     const cacheKey = finalId.toLowerCase();
     setSelectedLocation('All Areas');
 
-    if (!options.bypassCache && analyticsCacheRef.current.has(cacheKey)) {
-      const cached = analyticsCacheRef.current.get(cacheKey);
-      setAnalytics(cached);
-      setSearchId(String(cached.product_id || finalId));
-      return;
+    if (!options.bypassCache) {
+      let cached = analyticsCacheRef.current.get(cacheKey);
+      if (!cached && productsList.length > 0) {
+        const matched = productsList.find(p => p.name.toLowerCase().includes(cacheKey));
+        if (matched) cached = analyticsCacheRef.current.get(String(matched.id));
+      }
+      if (cached) {
+        setAnalytics(cached);
+        setSearchId(String(cached.product_id || finalId));
+        recordRecent(cached);
+        return;
+      }
     }
 
     setIsSearching(true);
@@ -96,15 +134,13 @@ export const PriceProvider = ({ children }) => {
         const resolvedId = String(data.product_id || finalId);
         analyticsCacheRef.current.set(cacheKey, data);
         analyticsCacheRef.current.set(resolvedId.toLowerCase(), data);
+        if (data.product_name) {
+          analyticsCacheRef.current.set(data.product_name.toLowerCase(), data);
+        }
 
         setAnalytics(data);
         setSearchId(resolvedId);
-
-        setRecentSearches(prev => {
-          const newSearch = { id: resolvedId, name: data.product_name, time: Date.now() };
-          const filtered = prev.filter(s => String(s.id) !== resolvedId);
-          return [newSearch, ...filtered].slice(0, 5);
-        });
+        recordRecent(data);
 
         if (!options.silent) {
           toast.success(`Loaded ${data.product_name}`);
@@ -118,12 +154,27 @@ export const PriceProvider = ({ children }) => {
     } finally {
       setIsSearching(false);
     }
-  }, [API_URL, searchId]);
+  }, [API_URL, searchId, productsList, recordRecent]);
 
   const clearAnalytics = useCallback(() => {
     setAnalytics(null);
     setSearchId('');
     setSelectedLocation('All Areas');
+  }, []);
+
+  const openAddDrawer = useCallback((prefill = null) => {
+    if (prefill) {
+      setFormData(prev => ({
+        ...prev,
+        product_id: String(prefill.product_id || prefill.id || ''),
+        product_name: prefill.product_name || prefill.name || '',
+      }));
+    }
+    setIsAddDrawerOpen(true);
+  }, []);
+
+  const closeAddDrawer = useCallback(() => {
+    setIsAddDrawerOpen(false);
   }, []);
 
   const handleFileChange = (e) => {
@@ -148,16 +199,15 @@ export const PriceProvider = ({ children }) => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      toast.success('Price saved to live database!');
+      toast.success('Price saved to live MySQL ledger!');
 
       setFormData({ product_id: '', product_name: '', price: '', location: '', store_name: '' });
       setFile(null);
       setPreview(null);
+      setIsAddDrawerOpen(false);
 
-      // Invalidate cache & refresh
       analyticsCacheRef.current.clear();
-      fetchSystemStats();
-      fetchProducts();
+      await bootstrapMarket();
 
       const savedId = String(res.data?.product_id || submittedProductId || '');
       if (savedId && (String(analytics?.product_id) === savedId || searchId === savedId)) {
@@ -177,8 +227,9 @@ export const PriceProvider = ({ children }) => {
     searchId, setSearchId,
     analytics, fetchAnalytics, clearAnalytics,
     systemStats, fetchSystemStats,
-    productsList, fetchProducts, isLoadingProducts,
+    productsList, bootstrapMarket, isLoadingProducts,
     isSearching, isSubmitting,
+    isAddDrawerOpen, openAddDrawer, closeAddDrawer,
     recentSearches,
     selectedLocation, setSelectedLocation,
     formData, setFormData,
